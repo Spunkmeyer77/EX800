@@ -10,7 +10,7 @@ from reportlab.lib.enums import TA_CENTER
 from reportlab.lib.pagesizes import A4
 from reportlab.lib.styles import ParagraphStyle, getSampleStyleSheet
 from reportlab.lib.units import mm
-from reportlab.platypus import (Image, KeepTogether, PageBreak, Paragraph,
+from reportlab.platypus import (Flowable, Image, KeepTogether, PageBreak, Paragraph,
                                 SimpleDocTemplate, Spacer, Table, TableStyle)
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
@@ -27,13 +27,46 @@ RULE = colors.HexColor("#d9d2c2")
 ss = getSampleStyleSheet()
 body = ParagraphStyle("body", parent=ss["Normal"], fontName="Helvetica", fontSize=10, leading=14.5, textColor=INK, spaceAfter=6)
 small = ParagraphStyle("small", parent=body, fontSize=8.5, leading=11.5, textColor=GREY)
-h1 = ParagraphStyle("h1", parent=body, fontName="Helvetica-Bold", fontSize=17, leading=21, spaceBefore=4, spaceAfter=10, textColor=INK)
-h2 = ParagraphStyle("h2", parent=body, fontName="Helvetica-Bold", fontSize=12, leading=15, spaceBefore=10, spaceAfter=4, textColor=ACCENT)
+h1 = ParagraphStyle("h1", parent=body, fontName="Helvetica-Bold", fontSize=17, leading=21, spaceBefore=16, spaceAfter=10, textColor=INK, keepWithNext=1)
+h2 = ParagraphStyle("h2", parent=body, fontName="Helvetica-Bold", fontSize=12, leading=15, spaceBefore=10, spaceAfter=4, textColor=ACCENT, keepWithNext=1)
 cell = ParagraphStyle("cell", parent=body, fontSize=8.5, leading=11, spaceAfter=0)
 cellb = ParagraphStyle("cellb", parent=cell, fontName="Helvetica-Bold")
 title = ParagraphStyle("title", parent=body, fontName="Helvetica-Bold", fontSize=46, leading=50, alignment=TA_CENTER)
 subtitle = ParagraphStyle("subtitle", parent=body, fontSize=13, leading=18, alignment=TA_CENTER, textColor=GREY)
 brand = ParagraphStyle("brand", parent=body, fontName="Helvetica-Bold", fontSize=12, leading=16, alignment=TA_CENTER, textColor=ACCENT)
+
+
+class Logo(Flowable):
+    """The Transistor Labs logo, drawn from the same vector paths as the panel (Source/TLLogo.h)."""
+    def __init__(self, width, color):
+        super().__init__()
+        self.k, self.width, self.color = width / 2650, width, color
+        self.height, self.hAlign = 436 * self.k, "CENTER"
+
+    def wrap(self, *_):
+        return self.width, self.height
+
+    def draw(self):
+        src = (ROOT / "plugin" / "Source" / "TLLogo.h").read_text()
+        c = self.canv
+        c.translate(0, self.height)
+        c.scale(self.k, -self.k)
+        c.setFillColor(self.color)
+        c.setStrokeColor(self.color)
+        c.setLineWidth(16)
+        for name in ("tl_hex", "tl_tr", "tl_word"):
+            block = re.search(name + r" =(.*?);", src, re.S).group(1)
+            tokens = "".join(re.findall(r'"([^"]*)"', block)).split()
+            path, i = c.beginPath(), 0
+            while i < len(tokens):
+                op, i = tokens[i], i + 1
+                n = {"m": 2, "l": 2, "c": 6}.get(op, 0)
+                args, i = [float(t) for t in tokens[i:i + n]], i + n
+                if op == "m": path.moveTo(*args)
+                elif op == "l": path.lineTo(*args)
+                elif op == "c": path.curveTo(*args)
+                elif op == "z": path.close()
+            c.drawPath(path, stroke=name == "tl_hex", fill=name != "tl_hex", fillMode=1)
 
 
 def bullets(items):
@@ -121,33 +154,49 @@ def build():
     s = []
 
     # Cover.
-    s += [Spacer(1, 40 * mm), Paragraph("TRANSISTOR LABS", brand), Spacer(1, 4 * mm),
+    s += [Spacer(1, 36 * mm), Logo(86 * mm, INK), Spacer(1, 10 * mm),
           Paragraph("EX-800", title), Spacer(1, 3 * mm),
-          Paragraph("8/16-voice programmable synthesizer · AU / VST3", subtitle),
+          Paragraph("8/16-voice programmable synthesizer · AU / VST3 / LV2", subtitle),
           Paragraph(f"User manual · version {VERSION}", subtitle), Spacer(1, 14 * mm)]
     panel = DOCS / "panel.png"
     if panel.exists():
         s.append(Image(str(panel), width=W, height=W * 800 / 1440))
     s += [Spacer(1, 12 * mm), Paragraph(
         "Modelled on the Korg EX-800, a classic 1980s digital-analog hybrid: eight (or sixteen) voices of stacked square-wave "
-        "footages, three six-stage envelopes, one shared resonant filter, and stereo chorus, phaser and ensemble.", subtitle), PageBreak()]
+        "footages, three six-stage envelopes, a resonant filter for every voice, and stereo chorus, phaser and ensemble.", subtitle), PageBreak()]
 
     # 1. Getting started.
-    s += [Paragraph("1. Getting started", h1), Paragraph("Installing", h2)]
+    s += [Paragraph("1. Getting started", h1), Paragraph("System requirements", h2), table([
+        ["System", "Requirements"],
+        ["macOS", "macOS 11 Big Sur or later (including macOS 12 Monterey), Apple silicon or Intel. A 64-bit host that loads Audio Unit or VST3 instruments."],
+        ["Windows", "Windows 10 or 11, 64-bit. A 64-bit host that loads VST3 instruments."],
+        ["Linux", "64-bit x86 (x86_64), Ubuntu 22.04 or a system of the same age or newer. A host that loads VST3 or LV2 instruments."],
+    ], [32 * mm, W - 32 * mm]), Paragraph("Installing on macOS", h2)]
     s += bullets([
-        "Run the <b>EX-800 .pkg</b> installer. It installs the Audio Unit to <i>/Library/Audio/Plug-Ins/Components</i> "
-        "and the VST3 to <i>/Library/Audio/Plug-Ins/VST3</i>.",
-        "The installer is not yet signed by Apple. If macOS blocks it, right-click the .pkg and choose <b>Open</b>, "
-        "or allow it under <b>System Settings › Privacy &amp; Security</b>.",
+        "Open the <b>macOS .pkg</b> installer. It puts the Audio Unit in <i>/Library/Audio/Plug-Ins/Components</i> "
+        "and the VST3 in <i>/Library/Audio/Plug-Ins/VST3</i>.",
         "In Ableton Live, EX-800 appears under <b>Plug-ins › Audio Units › Transistor Labs</b> (or VST3). "
         "Rescan plug-ins if it does not show up.",
-        "EX-800 runs at any sample rate. Below 88 kHz it runs its engine at twice the host rate internally, so it "
-        "sounds the same at 44.1, 48 and 96 kHz.",
     ])
+    s.append(KeepTogether([Paragraph("macOS security warning", h2), Paragraph(
+        "The installer is not notarised by Apple, so macOS warns that it cannot check it or that the developer cannot be "
+        "verified. This is expected. To open it:", body)] + bullets([
+        "<b>macOS 11 to 14:</b> right-click (or Control-click) the .pkg, choose <b>Open</b>, then <b>Open</b> again.",
+        "<b>macOS 15 or later</b>, or if that does not work: try to open the .pkg once and close the warning. On macOS 13 or later go to "
+        "<b>System Settings › Privacy &amp; Security</b>; on macOS 11 and 12 go to <b>System Preferences › Security &amp; "
+        "Privacy › General</b>. Click <b>Open Anyway</b> next to the message about EX-800.",
+    ])))
+    s.append(KeepTogether([Paragraph("Installing on Windows and Linux", h2)] + bullets([
+        "<b>Windows:</b> run the <b>Windows Setup .exe</b>. It installs the VST3 to <i>C:\\Program Files\\Common Files\\VST3</i>. If "
+        "SmartScreen shows a warning, click <b>More info</b>, then <b>Run anyway</b>.",
+        "<b>Linux:</b> unpack the .tar.gz and run <b>./install.sh</b>. It installs the VST3 and LV2 for your user; "
+        "<b>sudo ./install.sh --system</b> installs them for everyone.",
+    ])))
     s += [Paragraph("First sounds", h2), Paragraph(
         "EX-800 opens on factory program <b>11 Strings</b>. Step through the 64 factory programs with the "
         "<b>&lt; PROG</b> and <b>PROG &gt;</b> buttons under the display, from your host's preset menu, or by "
-        "typing a program number on the keypad (section 3).", body)]
+        "typing a program number on the keypad (section 3). EX-800 runs at any sample rate; below 88 kHz it runs its engine at "
+        "twice the host rate, so it sounds the same at 44.1, 48 and 96 kHz.", body)]
 
     # 2. The panel.
     s += [Paragraph("2. The panel", h1)]
@@ -165,7 +214,8 @@ def build():
                        "<b>HOLD</b>: notes keep sounding after you let go (the sustain pedal does the same). "
                        "<b>CHORD MEMORY</b> stores the keys you are holding as the chord."],
         ["Programmer", "LED display (program, parameter, value), keypad, PROG/PARA key, <b>DOWN</b> / <b>UP</b>. "
-                       "<b>ABOUT</b> (or a click on the EX-800 name) shows the version and contact details."],
+                       "<b>ABOUT</b> (or a click on the EX-800 name) shows the version and contact details. The strip above the "
+                       "display shows the key assign mode, the stored chord, the bend range, and the bank and preset."],
         ["Performance / Effects", "<b>VOICES</b> switch (8 voices WHOLE / 4 voices DOUBLE, same as P18), <b>16 VOICES</b> (doubles the polyphony: 16 WHOLE / 8 DOUBLE), <b>VCF: PER VOICE / SHARED</b> (a filter for every voice, or the original single filter), <b>EFFECT</b> on/off (P48), "
                                   "effect <b>TYPE</b> (Chorus, Phaser or Ensemble) and the <b>SPEED</b> slider (chorus or phaser rate, or ensemble intensity)."],
         ["Presets", "<b>BANK</b> (click to choose a bank), the preset name (click for the bank's list), "
@@ -199,7 +249,7 @@ def build():
         "EX-800 preset (section 4, Presets and banks).", body)]
 
     # 4. Playing.
-    s += [Paragraph("4. Playing", h1), Paragraph("Joystick and controllers", h2)]
+    s += [PageBreak(), Paragraph("4. Playing", h1), Paragraph("Joystick and controllers", h2)]
     s += bullets([
         "<b>Joystick X</b> bends pitch by up to ±<b>Bend Range</b> semitones: 1-12, default 2. Set it with the <b>BEND RANGE</b> "
         "&lt; / &gt; buttons under the joystick, by dragging its display (up or right for more, down or left for less), or "
@@ -230,7 +280,7 @@ def build():
     ])
     s += [Paragraph(
         "Preset files (.p800preset) are kept in one folder per bank. macOS: <i>~/Library/Audio/Presets/Transistor Labs/EX-800</i>. "
-        "Windows: <i>Documents\\Transistor Labs\\EX-800\\Presets</i>. Linux: <i>~/.local/share/Transistor Labs/EX-800/Presets</i>. Presets saved by P-800 (the earlier name) are moved there automatically. "
+        "Windows: <i>Documents\\Transistor Labs\\EX-800\\Presets</i>. Linux: <i>~/.local/share/Transistor Labs/EX-800/Presets</i>. Presets from earlier versions (in the Ticco Ross folder) are moved there automatically. "
         "Copy a bank folder there to share it.", body)]
     s += [Paragraph("Chord memory", h2), Paragraph(
         "Like the original's chord memory, CHORD mode plays a whole stored chord from a single key. It works the same "
@@ -269,7 +319,6 @@ def build():
         "most authentic that way. Per-voice filtering uses more CPU (about three times as much with 16 voices "
         "sounding).", body)]
 
-    # 5. Parameter reference.
     # 5. Sequencer.
     s += [PageBreak(), Paragraph("5. Step sequencer", h1), Paragraph(
         "A polyphonic step sequencer of 16 or 32 steps, with eight patterns (A to H) and parameter locks. Press "
@@ -377,7 +426,7 @@ def build():
         "P42 Resonance at 15 self-oscillates (a quiet, sustained tone at the cutoff while notes sound).",
         "Keyboard tracking (P43) adds to the cutoff, so P41 Cutoff works at every tracking setting.",
         "A hardware-style panel with joystick bend and modulation, HOLD, and the chord memory and "
-        "chorus, phaser and ensemble from Polytwelve (Ticco Ross).",
+        "chorus, phaser and ensemble from Polytwelve.",
         "Preset banks, with the original programs as the Factory bank.",
         "A new polyphonic step sequencer with parameter locks replaces the original's simple sequencer (P86-P88).",
         "Not included: cassette or MIDI SysEx program transfer.",

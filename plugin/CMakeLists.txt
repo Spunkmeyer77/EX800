@@ -1,10 +1,11 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 # EX-800 (formerly P-800) - AU/VST3 wrapper around the ISLA Poly-800 core.
 cmake_minimum_required(VERSION 3.22)
+# Must be set before project(), or CMake ignores it.
+set(CMAKE_OSX_DEPLOYMENT_TARGET "11.0" CACHE STRING "Oldest macOS supported")
 project(P800 VERSION 1.0.0 LANGUAGES C CXX)
 
 set(CMAKE_CXX_STANDARD 17)
-set(CMAKE_OSX_DEPLOYMENT_TARGET "11.0" CACHE STRING "")
 
 # Use a local JUCE checkout with -DJUCE_DIR=/path/to/JUCE, otherwise fetch it.
 set(JUCE_DIR "" CACHE PATH "Local JUCE checkout")

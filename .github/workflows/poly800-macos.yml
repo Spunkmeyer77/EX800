@@ -5,6 +5,7 @@ on:
   push:
     paths: [ "plugin/**", "src/**", "factory/**", ".github/workflows/poly800-macos.yml" ]
   workflow_dispatch:
+  workflow_call:
 
 jobs:
   build:
@@ -19,6 +20,7 @@ jobs:
         run: >
           cmake -S plugin -B plugin/build -G Xcode
           -DCMAKE_OSX_ARCHITECTURES="arm64;x86_64"
+          -DCMAKE_OSX_DEPLOYMENT_TARGET=11.0
 
       - name: Build plugin and test
         run: cmake --build plugin/build --config Release --parallel
@@ -26,17 +28,42 @@ jobs:
       - name: Run factory render test
         run: ctest --test-dir plugin/build -C Release --output-on-failure
 
+      - name: Check both architectures run on macOS 11 and later
+        run: |
+          set -e
+          ART=plugin/build/P800_artefacts/Release
+          for BIN in "$ART/AU/EX-800.component/Contents/MacOS/EX-800" "$ART/VST3/EX-800.vst3/Contents/MacOS/EX-800"; do
+            for ARCH in arm64 x86_64; do
+              MIN=$(vtool -arch $ARCH -show-build "$BIN" | awk '$1 == "minos" || $1 == "version" { print $2; exit }')
+              echo "$BIN $ARCH minimum macOS: $MIN"
+              [ "$MIN" = "11.0" ]
+            done
+          done
+
+      - name: Validate the Audio Unit
+        run: |
+          mkdir -p ~/Library/Audio/Plug-Ins/Components
+          cp -R plugin/build/P800_artefacts/Release/AU/EX-800.component ~/Library/Audio/Plug-Ins/Components/
+          killall -9 AudioComponentRegistrar || true
+          sleep 3
+          auval -v aumu Tp80 Tcro
+
       - name: Package .pkg
         run: |
           set -e
           ART=plugin/build/P800_artefacts/Release
-          VERSION=$(grep -m1 -oE 'VERSION [0-9.]+' plugin/CMakeLists.txt | cut -d' ' -f2)
+          VERSION=$(grep -m1 -oE 'P800 VERSION [0-9.]+' plugin/CMakeLists.txt | cut -d' ' -f3)
           mkdir -p pkgroot/au/Library/Audio/Plug-Ins/Components pkgroot/vst3/Library/Audio/Plug-Ins/VST3 dist
           cp -R "$ART/AU/EX-800.component" pkgroot/au/Library/Audio/Plug-Ins/Components/
           cp -R "$ART/VST3/EX-800.vst3" pkgroot/vst3/Library/Audio/Plug-Ins/VST3/
           pkgbuild --root pkgroot/au --identifier com.ticcoross.p800.au --version "$VERSION" --install-location / --scripts plugin/installer/macos/scripts au.pkg
           pkgbuild --root pkgroot/vst3 --identifier com.ticcoross.p800.vst3 --version "$VERSION" --install-location / vst3.pkg
           productbuild --package au.pkg --package vst3.pkg "dist/EX-800 $VERSION.pkg"
+          # Plug-ins only, without the installer.
+          mkdir -p "plain/EX-800 $VERSION macOS"
+          cp -R "$ART/AU/EX-800.component" "$ART/VST3/EX-800.vst3" "plain/EX-800 $VERSION macOS/"
+          ditto -c -k --keepParent "plain/EX-800 $VERSION macOS" "dist/EX-800 $VERSION macOS plugins only.zip"
+          mv "dist/EX-800 $VERSION.pkg" "dist/EX-800 $VERSION macOS.pkg"
           # Ship the PDF manual alongside the installer when one exists.
           if ls plugin/docs/*.pdf >/dev/null 2>&1; then cp plugin/docs/*.pdf dist/; fi
 

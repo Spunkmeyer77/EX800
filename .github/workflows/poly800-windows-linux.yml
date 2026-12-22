@@ -5,6 +5,7 @@ on:
   push:
     paths: [ "plugin/**", "src/**", "factory/**", ".github/workflows/poly800-windows-linux.yml" ]
   workflow_dispatch:
+  workflow_call:
 
 jobs:
   windows:
@@ -27,12 +28,14 @@ jobs:
       - name: Build installer
         shell: pwsh
         run: |
-          $version = (Select-String -Path plugin/CMakeLists.txt -Pattern 'VERSION ([0-9.]+)').Matches[0].Groups[1].Value
+          $version = (Select-String -Path plugin/CMakeLists.txt -Pattern 'P800 VERSION ([0-9.]+)').Matches[0].Groups[1].Value
           if (-not (Get-Command iscc -ErrorAction SilentlyContinue)) { choco install innosetup -y --no-progress }
           $iscc = (Get-Command iscc -ErrorAction SilentlyContinue).Source
           if (-not $iscc) { $iscc = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe" }
           New-Item -ItemType Directory -Force dist | Out-Null
           & $iscc "/DAppVersion=$version" "/DSrcDir=$env:GITHUB_WORKSPACE" plugin\installer\windows\EX-800.iss
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+          Compress-Archive -Path "plugin\build\P800_artefacts\Release\VST3\EX-800.vst3" -DestinationPath "dist\EX-800 $version Windows plugin only.zip"
           Copy-Item "plugin\docs\*.pdf" dist\
 
       - name: Upload
@@ -67,7 +70,7 @@ jobs:
       - name: Package tarball
         run: |
           set -e
-          VERSION=$(grep -m1 -oE 'VERSION [0-9.]+' plugin/CMakeLists.txt | cut -d' ' -f2)
+          VERSION=$(grep -m1 -oE 'P800 VERSION [0-9.]+' plugin/CMakeLists.txt | cut -d' ' -f3)
           ART=plugin/build/P800_artefacts/Release
           [ -d "$ART" ] || ART=plugin/build/P800_artefacts
           PKG="EX-800 $VERSION Linux x86_64"

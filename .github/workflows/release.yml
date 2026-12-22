@@ -1,0 +1,52 @@
+# Builds every platform and publishes a GitHub release with the installers and manuals.
+# Run it by hand: gh workflow run release.yml -f tag=v1.0.0
+name: EX-800 release
+
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Release tag, e.g. v1.0.0 (must match the version in plugin/CMakeLists.txt)"
+        required: true
+
+permissions:
+  contents: write
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check the tag matches the plugin version
+        env:
+          TAG: ${{ inputs.tag }}
+        run: |
+          VERSION=$(grep -m1 -oE 'P800 VERSION [0-9.]+' plugin/CMakeLists.txt | cut -d' ' -f3)
+          [ "$TAG" = "v$VERSION" ] || { echo "Tag $TAG does not match version $VERSION"; exit 1; }
+
+  macos:
+    needs: check
+    uses: ./.github/workflows/poly800-macos.yml
+
+  windows-linux:
+    needs: check
+    uses: ./.github/workflows/poly800-windows-linux.yml
+
+  release:
+    needs: [macos, windows-linux]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: files
+          merge-multiple: true
+      - name: Publish
+        env:
+          TAG: ${{ inputs.tag }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cd files
+          for f in *; do n=$(echo "$f" | tr ' ' '-'); [ "$n" = "$f" ] || mv "$f" "$n"; done
+          ls -la
+          gh release create "$TAG" -R "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "EX-800 $TAG" \
+            --notes "EX-800 $TAG by Transistor Labs. Installers for macOS, Windows and Linux, plug-ins without installers, the user manual and the update history. The installers are not notarised or signed: see the manual for how to open them." *

@@ -114,6 +114,7 @@ HISTORY = [
         ("New panel branding: the Transistor Labs logo at the top right, a larger EX-800 name in the display, and the "
          "bank and preset name above the display. The logo is in the About window too.", []),
         ("Saved presets are moved automatically to the new Transistor Labs preset folder.", []),
+        ("The manual is updated, with system requirements and installation steps for macOS, Windows and Linux.", []),
     ]),
 ]
 
