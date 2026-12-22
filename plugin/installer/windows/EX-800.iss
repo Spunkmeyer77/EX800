@@ -1,9 +1,9 @@
 ; Inno Setup script for the EX-800 VST3 on Windows.
 ; Built by .github/workflows/poly800-windows-linux.yml:
-;   iscc /DAppVersion=0.9.0 /DSrcDir=<repo> plugin\installer\windows\EX-800.iss
+;   iscc /DAppVersion=1.0.0 /DSrcDir=<repo> plugin\installer\windows\EX-800.iss
 
 #ifndef AppVersion
-  #define AppVersion "0.9.0"
+  #define AppVersion "1.0.0"
 #endif
 #ifndef SrcDir
   #define SrcDir "..\..\.."

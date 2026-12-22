@@ -108,7 +108,7 @@ HISTORY = [
         ("The BEND RANGE display can also be set by dragging it with the mouse, or with the mouse wheel.", []),
         ("The manual is updated.", []),
     ]),
-    ("0.9.0: Transistor Labs", [
+    ("1.0.0: Transistor Labs", [
         ("The manufacturer is now <b>Transistor Labs</b>, in the plugin list of the host and in the installers. "
          "Saved sessions still find the plugin.", []),
         ("New panel branding: the Transistor Labs logo at the top right, a larger EX-800 name in the display, and the "
