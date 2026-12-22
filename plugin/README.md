@@ -1,9 +1,9 @@
 # EX-800
 
-AU / VST3 instrument by Ticco Ross (called P-800 up to 0.5.2), built on the ISLA Poly-800 synthesis core
+AU / VST3 instrument by Transistor Labs (called P-800 up to 0.5.2), built on the ISLA Poly-800 synthesis core
 (`../src`). GPL-3.0-or-later, like the core.
 
-## Status: 0.8.0
+## Status: 0.9.0
 
 ![EX-800 panel](docs/panel.png)
 

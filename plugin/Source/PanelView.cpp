@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "PanelView.h"
+#include "TLLogo.h"
 
 namespace p800
 {
@@ -30,11 +31,11 @@ juce::String two (int v) { return v < 10 && v >= 0 ? "0" + juce::String (v) : ju
 juce::String utf8 (const char* s) { return juce::String::fromUTF8 (s); }
 
 void drawText (juce::Graphics& g, const juce::String& s, juce::Rectangle<float> r, const juce::Font& f,
-               juce::Colour c, juce::Justification j = juce::Justification::centred)
+               juce::Colour c, juce::Justification j = juce::Justification::centred, bool ellipsis = false)
 {
     g.setFont (f);
     g.setColour (c);
-    g.drawText (s, r, j, false);
+    g.drawText (s, r, j, ellipsis);
 }
 
 // String literals in this file are UTF-8 (arrows, flat/sharp, middle dot).
@@ -154,6 +155,20 @@ void drawPanelButton (juce::Graphics& g, juce::Rectangle<float> r, const juce::S
 }
 
 
+
+// Transistor Labs logo (hexagon + wordmark), fitted to and centred in r.
+void drawLogo (juce::Graphics& g, juce::Rectangle<float> r, juce::Colour c)
+{
+    const auto parse = [] (const char* t) { juce::Path p; p.restoreFromString (t); return p; };
+    static const juce::Path hex = parse (tl_hex), letters = parse (tl_tr), word = parse (tl_word);
+    const float x0 = 8.0f, x1 = word.getBounds().getRight(), y0 = 8.0f, y1 = 428.0f; // inked area
+    const float k = juce::jmin (r.getWidth() / (x1 - x0), r.getHeight() / (y1 - y0));
+    const auto t = juce::AffineTransform::translation (-(x0 + x1) / 2, -(y0 + y1) / 2).scaled (k).translated (r.getCentre());
+    g.setColour (c);
+    g.strokePath (hex, juce::PathStrokeType (juce::jmax (1.2f, 16.0f * k), juce::PathStrokeType::mitered), t);
+    g.fillPath (letters, t);
+    g.fillPath (word, t);
+}
 
 struct ChartDef { int number; const char* label; const char* hi; const char* lo; };
 struct GroupDef { const char* name; std::vector<ChartDef> cells; };
@@ -430,13 +445,17 @@ void PanelView::paint (juce::Graphics& g, const PanelState& s) const
     drawScrew (g, { panel.getRight() - 13, panel.getBottom() - 13 }, 0.15f);
 
     // Top strip.
-    const auto strip = juce::Rectangle<float> (40, 22, 1335, 22);
+    const auto strip = juce::Rectangle<float> (40, 22, 650, 22);
     drawText (g, juce::String ("KEY ASSIGN: ") + (s.chordMode ? "CHORD" : "POLY") + (s.hold ? " + HOLD" : "")
                  + utf8 ("   |   CHORD MEMORY: ") + s.chordName + " (" + s.chordNotes + ")"
                  + utf8 ("   |   BEND \xc2\xb1") + juce::String (s.bendRange) + " ST",
-              strip, uiFont (13.0f), cDim, juce::Justification::centredLeft);
-    drawText (g, (s.bankName + utf8 (" \xc2\xb7 ") + s.presetName).toUpperCase(), strip, uiFont (14.0f, true), cCream,
-              juce::Justification::centredRight);
+              strip, uiFont (13.0f), cDim, juce::Justification::centredLeft, true);
+    drawText (g, (s.bankName + utf8 (" \xc2\xb7 ") + s.presetName).toUpperCase(),
+              strip.withLeft (strip.getRight() + 12).withRight (display.getRight()), uiFont (14.0f, true), cCream,
+              juce::Justification::centredRight, true);
+
+    // Maker's logo on the metal, centred over the right-hand section.
+    drawLogo (g, { 1140, 24, 220, 36 }, cCream);
 
     // Tune.
     drawText (g, "\xe2\x99\xad  \xc2\xb7  \xc2\xb7  \xc2\xb7  \xc2\xb7  0  \xc2\xb7  \xc2\xb7  \xc2\xb7  \xc2\xb7  \xe2\x99\xaf",
@@ -591,10 +610,10 @@ void PanelView::paintAbout (juce::Graphics& g, const PanelState& s) const
     g.drawRoundedRectangle (box, 8.0f, 1.5f);
 
     const float x = box.getX() + 40, w = box.getWidth() - 80;
-    drawText (g, "TICCO ROSS", { x, box.getY() + 30, w, 20 }, uiFont (15.0f, true), cAccent, juce::Justification::centredLeft);
-    drawText (g, "EX-800", { x - 2, box.getY() + 52, w, 52 }, uiFont (46.0f, true), juce::Colour (0xffd8d0bb),
+    drawLogo (g, { box.getRight() - 290, box.getY() + 50, 250, 42 }, cAccent);
+    drawText (g, "EX-800", { x - 2, box.getY() + 40, w, 52 }, uiFont (46.0f, true), juce::Colour (0xffd8d0bb),
               juce::Justification::centredLeft);
-    drawText (g, "Version " + s.version, { x, box.getY() + 104, w, 18 }, uiFont (13.0f), cDim, juce::Justification::centredLeft);
+    drawText (g, "Version " + s.version, { x, box.getY() + 92, w, 18 }, uiFont (13.0f), cDim, juce::Justification::centredLeft);
 
     g.setColour (cAccent.withAlpha (0.4f));
     g.fillRect (juce::Rectangle<float> (x, box.getY() + 134, w, 1));
@@ -665,9 +684,9 @@ void PanelView::paintDisplay (juce::Graphics& g, const PanelState& s) const
     g.setColour (juce::Colours::white.withAlpha (0.15f));
     g.drawLine (display.getX() + 4, display.getBottom() + 1, display.getRight() - 4, display.getBottom() + 1, 1.0f);
 
-    drawText (g, "TICCO ROSS", { display.getX() + 20, display.getY() + 22, 200, 18 }, uiFont (14.0f, true), cAccent,
+    drawText (g, "POLYPHONIC SYNTHESIZER", { display.getX() + 20, display.getY() + 14, 200, 16 }, uiFont (12.0f, true), cAccent,
               juce::Justification::centredLeft);
-    drawText (g, "EX-800", { display.getX() + 18, display.getY() + 42, 200, 46 }, uiFont (40.0f, true),
+    drawText (g, "EX-800", { display.getX() + 17, display.getY() + 32, 210, 54 }, uiFont (52.0f, true),
               juce::Colour (0xffd8d0bb), juce::Justification::centredLeft);
     drawText (g, "v" + s.version, { display.getX() + 20, display.getY() + 88, 50, 14 }, uiFont (11.0f), cDim,
               juce::Justification::centredLeft);

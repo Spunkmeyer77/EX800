@@ -6,9 +6,9 @@
 //  - "Favourites": every preset marked with the star, from any bank.
 //
 // User banks live in:
-//   macOS    ~/Library/Audio/Presets/Ticco Ross/EX-800/<bank>
-//   Windows  Documents\Ticco Ross\EX-800\Presets\<bank>
-//   Linux    ~/.local/share/Ticco Ross/EX-800/Presets/<bank>
+//   macOS    ~/Library/Audio/Presets/Transistor Labs/EX-800/<bank>
+//   Windows  Documents\Transistor Labs\EX-800\Presets\<bank>
+//   Linux    ~/.local/share/Transistor Labs/EX-800/Presets/<bank>
 //
 // Presets in a bank are numbered like the hardware: 11..18, 21..28 ... 88 (64 per
 // number range; more are allowed but have no number). Message thread only, except

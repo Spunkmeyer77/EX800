@@ -108,6 +108,13 @@ HISTORY = [
         ("The BEND RANGE display can also be set by dragging it with the mouse, or with the mouse wheel.", []),
         ("The manual is updated.", []),
     ]),
+    ("0.9.0: Transistor Labs", [
+        ("The manufacturer is now <b>Transistor Labs</b>, in the plugin list of the host and in the installers. "
+         "Saved sessions still find the plugin.", []),
+        ("New panel branding: the Transistor Labs logo at the top right, a larger EX-800 name in the display, and the "
+         "bank and preset name above the display. The logo is in the About window too.", []),
+        ("Saved presets are moved automatically to the new Transistor Labs preset folder.", []),
+    ]),
 ]
 
 
@@ -115,11 +122,11 @@ def build():
     def on_page(c, doc):
         c.setFont("Helvetica", 8)
         c.setFillColor(GREY)
-        c.drawString(18 * mm, 10 * mm, f"EX-800 {VERSION} Update History · Ticco Ross")
+        c.drawString(18 * mm, 10 * mm, f"EX-800 {VERSION} Update History · Transistor Labs")
         c.drawRightString(A4[0] - 18 * mm, 10 * mm, str(doc.page))
 
     story = [Paragraph("EX-800 Update History", title), Spacer(1, 4),
-             Paragraph(f"Ticco Ross · current version {VERSION}", subtitle), Spacer(1, 10)]
+             Paragraph(f"Transistor Labs · current version {VERSION}", subtitle), Spacer(1, 10)]
     n = 0
     for heading, items in HISTORY:
         block = [Paragraph(heading, h2)]
@@ -129,11 +136,11 @@ def build():
             block += [Paragraph("•&nbsp;&nbsp;" + s, sub) for s in subs]
         story.append(KeepTogether(block))
     story += [Spacer(1, 12), Paragraph(
-        "From 0.3.0 on, each version also updated the manual and added tests. "
+        "Each version from 0.3.0 to 0.8.0 also updated the manual and added tests. "
         "Every build is checked on macOS, Windows and Linux.", body)]
     SimpleDocTemplate(str(OUT), pagesize=A4, leftMargin=18 * mm, rightMargin=18 * mm,
                       topMargin=18 * mm, bottomMargin=18 * mm, title="EX-800 Update History",
-                      author="Ticco Ross").build(story, onFirstPage=on_page, onLaterPages=on_page)
+                      author="Transistor Labs").build(story, onFirstPage=on_page, onLaterPages=on_page)
     print("wrote", OUT)
 
 

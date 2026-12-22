@@ -110,18 +110,18 @@ def build():
         c.line(18 * mm, 14 * mm, A4[0] - 18 * mm, 14 * mm)
         c.setFont("Helvetica", 8)
         c.setFillColor(GREY)
-        c.drawString(18 * mm, 9 * mm, f"EX-800 v{VERSION}  ·  Ticco Ross")
+        c.drawString(18 * mm, 9 * mm, f"EX-800 v{VERSION}  ·  Transistor Labs")
         c.drawRightString(A4[0] - 18 * mm, 9 * mm, str(doc.page))
         c.restoreState()
 
     doc = SimpleDocTemplate(str(OUT), pagesize=A4, leftMargin=18 * mm, rightMargin=18 * mm,
                             topMargin=18 * mm, bottomMargin=20 * mm,
-                            title="EX-800 Manual", author="Ticco Ross", subject="EX-800 AU/VST3 synthesizer")
+                            title="EX-800 Manual", author="Transistor Labs", subject="EX-800 AU/VST3 synthesizer")
     W = A4[0] - 36 * mm
     s = []
 
     # Cover.
-    s += [Spacer(1, 40 * mm), Paragraph("TICCO ROSS", brand), Spacer(1, 4 * mm),
+    s += [Spacer(1, 40 * mm), Paragraph("TRANSISTOR LABS", brand), Spacer(1, 4 * mm),
           Paragraph("EX-800", title), Spacer(1, 3 * mm),
           Paragraph("8/16-voice programmable synthesizer · AU / VST3", subtitle),
           Paragraph(f"User manual · version {VERSION}", subtitle), Spacer(1, 14 * mm)]
@@ -139,7 +139,7 @@ def build():
         "and the VST3 to <i>/Library/Audio/Plug-Ins/VST3</i>.",
         "The installer is not yet signed by Apple. If macOS blocks it, right-click the .pkg and choose <b>Open</b>, "
         "or allow it under <b>System Settings › Privacy &amp; Security</b>.",
-        "In Ableton Live, EX-800 appears under <b>Plug-ins › Audio Units › Ticco Ross</b> (or VST3). "
+        "In Ableton Live, EX-800 appears under <b>Plug-ins › Audio Units › Transistor Labs</b> (or VST3). "
         "Rescan plug-ins if it does not show up.",
         "EX-800 runs at any sample rate. Below 88 kHz it runs its engine at twice the host rate internally, so it "
         "sounds the same at 44.1, 48 and 96 kHz.",
@@ -229,8 +229,8 @@ def build():
         "The <b>star</b> adds or removes the current preset from Favourites.",
     ])
     s += [Paragraph(
-        "Preset files (.p800preset) are kept in one folder per bank. macOS: <i>~/Library/Audio/Presets/Ticco Ross/EX-800</i>. "
-        "Windows: <i>Documents\\Ticco Ross\\EX-800\\Presets</i>. Linux: <i>~/.local/share/Ticco Ross/EX-800/Presets</i>. Presets saved by P-800 (the earlier name) are moved there automatically. "
+        "Preset files (.p800preset) are kept in one folder per bank. macOS: <i>~/Library/Audio/Presets/Transistor Labs/EX-800</i>. "
+        "Windows: <i>Documents\\Transistor Labs\\EX-800\\Presets</i>. Linux: <i>~/.local/share/Transistor Labs/EX-800/Presets</i>. Presets saved by P-800 (the earlier name) are moved there automatically. "
         "Copy a bank folder there to share it.", body)]
     s += [Paragraph("Chord memory", h2), Paragraph(
         "Like the original's chord memory, CHORD mode plays a whole stored chord from a single key. It works the same "
@@ -387,8 +387,8 @@ def build():
     s += [Paragraph("Licence", h2), Paragraph(
         "EX-800 is free software under the <b>GNU General Public License v3.0 or later</b>. You may use, study, share and "
         "change it under that licence. It includes open-source code by other authors under the same licence; their "
-        "copyright notices are kept in the source code, which is at <b>github.com/Spunkmeyer77/Poly800</b>.", body),
-        Paragraph("Korg, Poly-800 and EX-800 are trademarks of Korg Inc. EX-800 by Ticco Ross is an independent project and is not affiliated "
+        "copyright notices are kept in the source code, which is at <b>github.com/Spunkmeyer77/EX800</b>.", body),
+        Paragraph("Korg, Poly-800 and EX-800 are trademarks of Korg Inc. EX-800 by Transistor Labs is an independent project and is not affiliated "
                   "with or endorsed by Korg.", small)]
 
     doc.build(s, onFirstPage=on_page, onLaterPages=on_page)

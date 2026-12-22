@@ -14,23 +14,26 @@ PresetManager::PresetManager (PresetTarget& t, juce::File rootDir) : target (t),
 
 juce::File PresetManager::defaultRootDir()
 {
-    // EX-800 (named P-800 up to 0.5.2): presets saved under the old name are moved over once.
-    auto dirFor = [] (const char* product)
+    // Presets saved under an earlier maker or product name are moved over once:
+    // Ticco Ross/EX-800 (up to 0.8.0) and Ticco Ross/P-800 (up to 0.5.2).
+    auto dirFor = [] (const juce::String& maker, const char* product)
     {
        #if JUCE_MAC
         return juce::File::getSpecialLocation (juce::File::userHomeDirectory)
-                 .getChildFile ("Library/Audio/Presets/Ticco Ross").getChildFile (product);
+                 .getChildFile ("Library/Audio/Presets").getChildFile (maker).getChildFile (product);
        #elif JUCE_WINDOWS
         return juce::File::getSpecialLocation (juce::File::userDocumentsDirectory)
-                 .getChildFile ("Ticco Ross").getChildFile (product).getChildFile ("Presets");
+                 .getChildFile (maker).getChildFile (product).getChildFile ("Presets");
        #else
         return juce::File::getSpecialLocation (juce::File::userHomeDirectory)
-                 .getChildFile (".local/share/Ticco Ross").getChildFile (product).getChildFile ("Presets");
+                 .getChildFile (".local/share").getChildFile (maker).getChildFile (product).getChildFile ("Presets");
        #endif
     };
-    const auto dir = dirFor ("EX-800"), old = dirFor ("P-800");
-    if (! dir.exists() && old.isDirectory())
+    const auto dir = dirFor ("Transistor Labs", "EX-800");
+    for (const auto& old : { dirFor ("Ticco Ross", "EX-800"), dirFor ("Ticco Ross", "P-800") })
     {
+        if (dir.exists() || ! old.isDirectory())
+            continue;
         dir.getParentDirectory().createDirectory();
         if (! old.moveFileTo (dir))
             old.copyDirectoryTo (dir);
