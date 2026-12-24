@@ -7,6 +7,7 @@
 #include "KeyLayer.h"
 #include "PresetManager.h"
 #include "Sequencer.h"
+#include "SeqHistory.h"
 
 class P800Processor : public juce::AudioProcessor, public p800::PresetTarget, private juce::Timer
 {
@@ -58,7 +59,10 @@ public:
 
     // ---- step sequencer (message thread unless noted) -------------------------------------
     p800::SeqData getSeqData() const;                              // a copy, for drawing
-    void editSeq (const std::function<void (p800::SeqData&)>& change); // edit and publish
+    void editSeq (const std::function<void (p800::SeqData&)>& change, int undoGroup = 0); // edit and publish
+    int  newUndoGroup()                 { return ++undoGroups; }   // edits sharing a group are undone together
+    bool undoSeq (bool redo);                                      // the current pattern; false if there is nothing
+    bool canUndoSeq (bool redo) const;
     int  getSeqVersion() const          { return seqVersion.load(); }
     void setSeqRun (bool run)           { seqRun.store (run); }
     bool getSeqRun() const              { return seqRun.load(); }
@@ -86,6 +90,9 @@ private:
     p800::SeqData seqModel;
     mutable juce::CriticalSection seqLock;
     std::atomic<int> seqVersion { 1 };
+    p800::SeqHistory seqHistory;        // under seqLock
+    int undoGroups = 0, recGroup = 0, lastRecPlayStep = -1;
+    bool newRecGroup = true, wasRecording = false;
     int playerVersion = 0;
     p800::SeqPlayer player;
     std::array<p800::SeqEvent, p800::SeqPlayer::maxEvents> seqEvents {};

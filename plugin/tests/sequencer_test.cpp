@@ -3,6 +3,7 @@
 // and in host sync (including loop jumps), swing, gate, polyphonic chords,
 // 32-step wrap, probability, parameter locks and the save format.
 #include "Sequencer.h"
+#include "SeqHistory.h"
 #include "KeyLayer.h"
 #include <cstdio>
 #include <vector>
@@ -329,6 +330,30 @@ int main()
                "Sequencer Rate lock changes that step's length (1/16, 1/4, 1/16, 1/32 ...)");
         SeqData e; e.deserialise (l.serialise());
         check (e.pat().steps[1].locks[(size_t) slot] == seqRateOrderOf (5), "rate locks are saved");
+    }
+
+    { // 1.1.0: undo and redo
+        SeqData d; SeqHistory h; int sel = 0;
+        auto edit = [&] (auto change, int group) { const SeqData b = d; change (d); h.record (b, d, sel, group); };
+        auto text = [&] { return d.serialise(); };
+        const auto t0 = text();
+        check (! h.undo (d, sel) && ! h.redo (d, sel) && text() == t0, "undo: nothing to do at the start");
+        edit ([] (SeqData& s) { s.addNote (2, 60); }, 1); edit ([] (SeqData& s) { s.setNoteLength (2, 0, 4); }, 1); const auto t1 = text();
+        sel = 5; edit ([] (SeqData& s) { s.setLock (3, 18, 40); }, 0); const auto t2 = text();
+        edit ([] (SeqData& s) { s.settings.swing = 60; s.settings.swing = 50; }, 0);
+        sel = 9;
+        check (h.undo (d, sel) && text() == t1 && sel == 5, "undo a lock, and the selected step goes back");
+        check (h.undo (d, sel) && text() == t0 && ! h.canUndo (0), "a new note and its drag are one change");
+        check (h.redo (d, sel) && text() == t1 && h.redo (d, sel) && text() == t2 && ! h.canRedo (0), "redo both");
+        h.undo (d, sel); edit ([] (SeqData& s) { s.clearPattern(); }, 0);
+        check (! h.canRedo (0) && d.patternEmpty (0) && h.undo (d, sel) && text() == t1, "a new change ends redo; undo clear");
+        d.current = 1; check (! h.canUndo (1), "every pattern has its own history");
+        for (int i = 0; i < 150; ++i) edit ([i] (SeqData& s) { s.pat().steps[0].gate = (uint8_t) (1 + i % 90); }, 0);
+        int back = 0; while (h.undo (d, sel)) ++back;
+        check (back == 100, "a hundred changes are kept"); check (! d.patternEmpty (0), "the other pattern stays");
+        SeqData e = d; std::swap (e.patterns[0].steps[2].notes[0], e.patterns[0].steps[2].notes[3]);
+        check (samePattern (d.patterns[0], e.patterns[0]), "the order of the note slots is not a change");
+        h.clear(); check (! h.canUndo (0) && ! h.canRedo (1), "cleared");
     }
 
     std::printf (fails ? "\n%d failure(s)\n" : "\nall sequencer checks pass\n", fails);

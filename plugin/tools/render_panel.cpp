@@ -60,6 +60,7 @@ int main (int argc, char** argv)
     if (mode == "seq16") fillSequencerExample (s.seq, 16);
     if (mode == "seq32") fillSequencerExample (s.seq, 32);
     s.seq.laneHeight = laneHeight;
+    s.seq.canUndo = true;
     s.seq.recording = mode.startsWith ("seq");
     s.seq.playingPattern = mode.startsWith ("seq") ? 0 : -1;
     s.showAbout = mode == "about";

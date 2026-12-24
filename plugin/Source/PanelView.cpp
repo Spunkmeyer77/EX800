@@ -324,21 +324,23 @@ namespace
 struct SeqBar
 {
     static constexpr float y = 423, h = 22;
-    static juce::Rectangle<float> len (int i)     { return { 220.0f + (float) i * 34.0f, y, 30, h }; }
-    static juce::Rectangle<float> pattern (int i) { return { 348.0f + (float) i * 26.0f, y, 23, h }; }
-    static juce::Rectangle<float> rate()          { return { 598, y, 50, h }; }
-    static juce::Rectangle<float> swing()         { return { 698, y, 46, h }; }
-    static juce::Rectangle<float> gate()          { return { 786, y, 46, h }; }
-    static juce::Rectangle<float> sync (int i)    { return i == 0 ? juce::Rectangle<float> { 874, y, 44, h } : juce::Rectangle<float> { 922, y, 34, h }; }
-    static juce::Rectangle<float> bpm()           { return { 992, y, 50, h }; }
-    static juce::Rectangle<float> octUp()         { return { 1080, y, 24, h }; }
-    static juce::Rectangle<float> octDown()       { return { 1108, y, 24, h }; }
-    static juce::Rectangle<float> rec()           { return { 1146, y, 52, h }; }
-    static juce::Rectangle<float> copy()          { return { 1204, y, 60, h }; }
-    static juce::Rectangle<float> clear()         { return { 1270, y, 56, h }; }
+    static juce::Rectangle<float> len (int i)     { return { 174.0f + (float) i * 34.0f, y, 30, h }; }
+    static juce::Rectangle<float> pattern (int i) { return { 302.0f + (float) i * 26.0f, y, 23, h }; }
+    static juce::Rectangle<float> rate()          { return { 552, y, 50, h }; }
+    static juce::Rectangle<float> swing()         { return { 652, y, 46, h }; }
+    static juce::Rectangle<float> gate()          { return { 740, y, 46, h }; }
+    static juce::Rectangle<float> sync (int i)    { return i == 0 ? juce::Rectangle<float> { 828, y, 44, h } : juce::Rectangle<float> { 876, y, 34, h }; }
+    static juce::Rectangle<float> bpm()           { return { 946, y, 50, h }; }
+    static juce::Rectangle<float> octUp()         { return { 1034, y, 24, h }; }
+    static juce::Rectangle<float> octDown()       { return { 1062, y, 24, h }; }
+    static juce::Rectangle<float> undo()          { return { 1100, y, 42, h }; }
+    static juce::Rectangle<float> redo()          { return { 1146, y, 42, h }; }
+    static juce::Rectangle<float> rec()           { return { 1202, y, 36, h }; }
+    static juce::Rectangle<float> copy()          { return { 1242, y, 46, h }; }
+    static juce::Rectangle<float> clear()         { return { 1292, y, 44, h }; }
     static juce::Rectangle<float> laneTab (int i, int laneH) { return { 30.0f, PanelView::seqLaneTop (laneH) + (float) i * 27.0f, 62, 23 }; }
-    static juce::Rectangle<float> tie()           { return { 1332, y, 36, h }; }
-    static juce::Rectangle<float> rest()          { return { 1372, y, 38, h }; }
+    static juce::Rectangle<float> tie()           { return { 1340, y, 30, h }; }
+    static juce::Rectangle<float> rest()          { return { 1374, y, 36, h }; }
     static constexpr float numY = 452, numH = 14;
 };
 } // namespace
@@ -369,6 +371,8 @@ Hit PanelView::hitTest (juce::Point<float> p, const PanelState& st) const
         if (SeqBar::bpm().contains (p)) return { HitKind::seqBpm };
         if (SeqBar::octUp().contains (p)) return { HitKind::seqOctUp };
         if (SeqBar::octDown().contains (p)) return { HitKind::seqOctDown };
+        if (SeqBar::undo().contains (p)) return { HitKind::seqUndo };
+        if (SeqBar::redo().contains (p)) return { HitKind::seqRedo };
         if (SeqBar::rec().contains (p)) return { HitKind::seqRec };
         if (SeqBar::copy().contains (p)) return { HitKind::seqCopy };
         if (SeqBar::clear().contains (p)) return { HitKind::seqClear };
@@ -738,11 +742,11 @@ void PanelView::paintSequencer (juce::Graphics& g, const PanelState& s) const
         g.drawRoundedRectangle (r, 3.0f, 1.0f);
         drawText (g, t, r, ledFont (14.0f), active ? cLed : cLed.withAlpha (0.35f));
     };
-    drawText (g, "STEP SEQUENCER", { 32, SeqBar::y - 2, 140, SeqBar::h + 4 }, uiFont (13.0f, true), cAccent, juce::Justification::centredLeft);
-    caption (176, 44, "LENGTH");
+    drawText (g, "SEQUENCER", { 32, SeqBar::y - 2, 94, SeqBar::h + 4 }, uiFont (13.0f, true), cAccent, juce::Justification::centredLeft);
+    caption (130, 44, "LENGTH");
     drawPanelButton (g, SeqBar::len (0), "16", length == 16);
     drawPanelButton (g, SeqBar::len (1), "32", length == 32);
-    caption (296, 52, "PATTERN");
+    caption (250, 52, "PATTERN");
     for (int i = 0; i < kSeqPatterns; ++i)
     {
         // Patterns holding something read brighter than empty ones.
@@ -757,23 +761,25 @@ void PanelView::paintSequencer (juce::Graphics& g, const PanelState& s) const
             g.fillRect (SeqBar::pattern (i).reduced (5, 0).withY (SeqBar::y + SeqBar::h + 2).withHeight (2.0f));
         }
     }
-    caption (566, 32, "RATE");
+    caption (520, 32, "RATE");
     ledBox (SeqBar::rate(), seqRates[juce::jlimit (0, numSeqRates - 1, d.settings.rate)].name);
-    caption (658, 40, "SWING");
+    caption (612, 40, "SWING");
     ledBox (SeqBar::swing(), juce::String (d.settings.swing) + "%");
-    caption (754, 32, "GATE");
+    caption (708, 32, "GATE");
     ledBox (SeqBar::gate(), juce::String (d.settings.gate) + "%");
-    caption (842, 32, "SYNC");
+    caption (796, 32, "SYNC");
     drawPanelButton (g, SeqBar::sync (0), "HOST", d.settings.hostSync);
     drawPanelButton (g, SeqBar::sync (1), "INT", ! d.settings.hostSync);
-    caption (964, 28, "BPM");
+    caption (918, 28, "BPM");
     if (d.settings.hostSync)
         ledBox (SeqBar::bpm(), q.hostBpm > 0 ? juce::String (juce::roundToInt (q.hostBpm)) : juce::String ("HOST"), false);
     else
         ledBox (SeqBar::bpm(), juce::String (d.settings.bpm));
-    caption (1052, 28, "OCT");
+    caption (1006, 28, "OCT");
     drawPanelButton (g, SeqBar::octUp(), utf8 ("\xe2\x96\xb2"), false, true, false);
     drawPanelButton (g, SeqBar::octDown(), utf8 ("\xe2\x96\xbc"), false, true, false);
+    drawPanelButton (g, SeqBar::undo(), "UNDO", false, q.canUndo, false);
+    drawPanelButton (g, SeqBar::redo(), "REDO", false, q.canRedo, false);
     drawPanelButton (g, SeqBar::rec(), "REC", q.recording, true, false, q.recording ? cLed : cCream);
     drawPanelButton (g, SeqBar::copy(), q.pasteArmed ? "PASTE" : "COPY", q.pasteArmed, true, false);
     drawPanelButton (g, SeqBar::clear(), "CLEAR", false, true, false);

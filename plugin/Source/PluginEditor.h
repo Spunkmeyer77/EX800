@@ -54,6 +54,7 @@ private:
     void askClearPattern();
     p800::SeqPattern clipboard;
     int lastSeqVersion = -1;
+    int seqUndoGroup = 0;                    // everything done in one mouse press is one undo
     int seqDragStart = -1, seqDragIndex = -1, seqDragValue = 0;
     bool seqDragNew = false, seqDragMoved = false;
 

@@ -3,7 +3,7 @@
 cmake_minimum_required(VERSION 3.22)
 # Must be set before project(), or CMake ignores it.
 set(CMAKE_OSX_DEPLOYMENT_TARGET "11.0" CACHE STRING "Oldest macOS supported")
-project(P800 VERSION 1.0.0 LANGUAGES C CXX)
+project(P800 VERSION 1.1.0 LANGUAGES C CXX)
 
 set(CMAKE_CXX_STANDARD 17)
 

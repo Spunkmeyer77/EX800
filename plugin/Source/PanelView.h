@@ -25,6 +25,7 @@ struct SeqView
     double hostBpm = 0.0;            // shown when synced to the host, 0 if unknown
     int laneHeight = 80;             // the lower lane (PROB / GATE / P-LOCK), resizable by dragging
     int playingPattern = -1;         // pattern playing now (-1 stopped); differs from data.current while a change is queued
+    bool canUndo = false, canRedo = false; // UNDO / REDO are greyed out when there is nothing to do
     bool blink = false;              // blink phase for a queued pattern
     SeqData data;
 };
@@ -51,7 +52,7 @@ struct PanelState
     juce::String chordNotes { "C3 Eb3 G3" };
     int chorusType = 0;                     // effect: 0 Chorus, 1 Phaser, 2 Ensemble
     float chorusSpeed = 0.4f;               // 0..1
-    juce::String version { "1.0.0" };       // set from JucePlugin_VersionString by the editor
+    juce::String version { "1.1.0" };       // set from JucePlugin_VersionString by the editor
     // Presets
     juce::String bankName { "Factory" };
     juce::String presetName { "11 Strings" };
@@ -68,7 +69,7 @@ enum class HitKind
     bankMenu, presetMenu, presetPrev, presetNext, presetSave, newBank, presetDelete, presetFavourite,
     seqToggle, seqPlay,
     seqLength, seqPattern, seqRate, seqSwing, seqGate, seqSync, seqBpm, seqOctUp, seqOctDown,
-    seqRec, seqCopy, seqClear, seqStepNumber, seqGrid, seqLaneTab, seqLane, seqLockParam,
+    seqRec, seqCopy, seqClear, seqUndo, seqRedo, seqStepNumber, seqGrid, seqLaneTab, seqLane, seqLockParam,
     seqTie, seqRest, seqSplitter,
     voices16, vcfMode, bendDown, bendValue, bendUp, about, aboutClose, aboutEmail
 };
@@ -110,7 +111,7 @@ public:
         const float h = seqGridArea (laneH).getHeight();
         return h >= 200.0f ? 24 : (h >= 130.0f ? 18 : 12);
     }
-    juce::Rectangle<float> seqRateArea() const   { return { 598, 423, 50, 22 }; }
+    juce::Rectangle<float> seqRateArea() const   { return { 552, 423, 50, 22 }; }
 
     // Geometry the editor needs for dragging.
     juce::Rectangle<float> joystickArea() const { return joyBox; }

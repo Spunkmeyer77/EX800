@@ -116,6 +116,15 @@ HISTORY = [
         ("Saved presets are moved automatically to the new Transistor Labs preset folder.", []),
         ("The manual is updated, with system requirements and installation steps for macOS, Windows and Linux.", []),
     ]),
+    ("1.1.0: Undo and redo", [
+        ("New <b>UNDO</b> and <b>REDO</b> buttons in the sequencer:", [
+            "Up to 100 changes back, separately for each pattern.",
+            "They cover notes, probability, gate, parameter locks, pattern length, paste, clear and recorded notes, "
+            "and the steps replaced by loading a preset.",
+            "A drag counts as one change, and so does a recorded step or one time round the pattern in live recording.",
+        ]),
+        ("Fixed step recording: very fast notes now always land in the right step.", []),
+    ]),
 ]
 
 

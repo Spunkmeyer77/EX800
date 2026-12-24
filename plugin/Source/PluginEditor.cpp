@@ -79,6 +79,8 @@ void P800Editor::refreshState()
     const int seqVersion = processor.getSeqVersion();
     const bool seqChanged = seqVersion != lastSeqVersion;
     if (seqChanged) { s.seq.data = processor.getSeqData(); lastSeqVersion = seqVersion; }
+    s.seq.canUndo = processor.canUndoSeq (false);
+    s.seq.canRedo = processor.canUndoSeq (true);
     s.volume = getReal ("master");
     s.tune = getReal ("tune");
     s.joyX = getReal ("joyX");
@@ -587,6 +589,7 @@ bool P800Editor::seqMouseDown (const p800::Hit& hit, const juce::MouseEvent& e, 
 {
     using p800::SeqData;
     auto& q = state.seq;
+    seqUndoGroup = processor.newUndoGroup();
     switch (hit.kind)
     {
         case HitKind::seqToggle: q.visible = ! q.visible; return true;
@@ -642,6 +645,8 @@ bool P800Editor::seqMouseDown (const p800::Hit& hit, const juce::MouseEvent& e, 
             }
             return true;
         case HitKind::seqClear: askClearPattern(); return true;
+        case HitKind::seqUndo:  processor.undoSeq (false); return true;
+        case HitKind::seqRedo:  processor.undoSeq (true); return true;
         case HitKind::seqStepNumber: processor.setSeqSelectedStep (hit.index); return true;
         case HitKind::seqLaneTab: q.lane = hit.index; return true;
         case HitKind::seqSplitter: return true; // dragged in seqMouseDrag
@@ -676,7 +681,7 @@ bool P800Editor::seqMouseDown (const p800::Hit& hit, const juce::MouseEvent& e, 
                     seqDragIndex = -1; // step is full (8 voices)
                     return true;
                 }
-                processor.editSeq ([step, note] (SeqData& s) { s.addNote (step, note); });
+                processor.editSeq ([step, note] (SeqData& s) { s.addNote (step, note); }, seqUndoGroup);
                 state.seq.data = processor.getSeqData();
                 lastSeqVersion = processor.getSeqVersion();
                 seqDragStart = step;
@@ -706,7 +711,7 @@ void P800Editor::seqMouseDrag (juce::Point<float> d)
             if (newLen != (int) q.data.pat().steps[(size_t) start].notes[(size_t) idx].length)
             {
                 seqDragMoved = true;
-                processor.editSeq ([start, idx, newLen] (SeqData& s) { s.setNoteLength (start, idx, newLen); });
+                processor.editSeq ([start, idx, newLen] (SeqData& s) { s.setNoteLength (start, idx, newLen); }, seqUndoGroup);
             }
             break;
         }
@@ -778,7 +783,7 @@ void P800Editor::setLaneValue (int step, float y, bool reset)
             const auto spec = p800::lockSpec (param);
             s.setLock (step, param, spec.minValue + juce::roundToInt (f * (float) (spec.maxValue - spec.minValue)));
         }
-    });
+    }, seqUndoGroup);
     refreshState();
 }
 

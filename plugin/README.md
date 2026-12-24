@@ -3,7 +3,7 @@
 AU / VST3 instrument by Transistor Labs (called P-800 up to 0.5.2), built on the ISLA Poly-800 synthesis core
 (`../src`). GPL-3.0-or-later, like the core.
 
-## Status: 1.0.0
+## Status: 1.1.0
 
 ![EX-800 panel](docs/panel.png)
 

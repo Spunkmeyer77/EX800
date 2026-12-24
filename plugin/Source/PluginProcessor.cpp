@@ -350,13 +350,36 @@ p800::SeqData P800Processor::getSeqData() const
     return seqModel;
 }
 
-void P800Processor::editSeq (const std::function<void (p800::SeqData&)>& change)
+void P800Processor::editSeq (const std::function<void (p800::SeqData&)>& change, int undoGroup)
 {
     {
         const juce::ScopedLock sl (seqLock);
+        const int selected = seqSelectedStep.load();
+        const auto before = std::make_unique<p800::SeqData> (seqModel);
         change (seqModel);
+        seqHistory.record (*before, seqModel, selected, undoGroup);
     }
     seqVersion.fetch_add (1);
+}
+
+bool P800Processor::undoSeq (bool redo)
+{
+    {
+        const juce::ScopedLock sl (seqLock);
+        int selected = seqSelectedStep.load();
+        if (! (redo ? seqHistory.redo (seqModel, selected) : seqHistory.undo (seqModel, selected)))
+            return false;
+        seqSelectedStep.store (selected);
+        newRecGroup = true;
+    }
+    seqVersion.fetch_add (1);
+    return true;
+}
+
+bool P800Processor::canUndoSeq (bool redo) const
+{
+    const juce::ScopedLock sl (seqLock);
+    return redo ? seqHistory.canRedo (seqModel.current) : seqHistory.canUndo (seqModel.current);
 }
 
 void P800Processor::recordPlayedNote (int note)
@@ -369,8 +392,9 @@ void P800Processor::recordPlayedNote (int note)
     }
     else
     {
-        // Step record: everything sounding together goes on the selected step.
-        pushRec ({ 0, seqSelectedStep.load(), note, 1 });
+        // Step record: everything sounding together goes on the selected step (-1). Which one that
+        // is gets decided in order with the step advances, so very fast notes land correctly.
+        pushRec ({ 0, -1, note, 1 });
     }
     // Remember where it started, so a held note gets its full length when it is released.
     if (player.isRunning())
@@ -402,6 +426,12 @@ void P800Processor::pushRec (RecEvent e)
 
 void P800Processor::timerCallback()
 {
+    // One undo takes back one recorded step, or one time round the pattern when recording live.
+    const int playStep = seqPlayStep.load();
+    if (playStep < lastRecPlayStep || seqRecording.load() != wasRecording) newRecGroup = true;
+    lastRecPlayStep = playStep;
+    wasRecording = seqRecording.load();
+
     int s1, n1, s2, n2;
     recFifo.prepareToRead (recFifo.getNumReady(), s1, n1, s2, n2);
     if (n1 + n2 == 0) return;
@@ -410,19 +440,21 @@ void P800Processor::timerCallback()
     for (int i = 0; i < n2; ++i) events.push_back (recBuffer[(size_t) (s2 + i)]);
     recFifo.finishedRead (n1 + n2);
 
-    editSeq ([this, &events] (p800::SeqData& d)
+    for (const auto& e : events)
     {
-        for (const auto& e : events)
+        if (e.type == 0 && newRecGroup) { recGroup = newUndoGroup(); newRecGroup = false; }
+        if (e.type == 1) newRecGroup = true; // all keys up: the next notes are a new change
+        editSeq ([this, &e] (p800::SeqData& d)
         {
             const int len = d.pat().length;
             if (e.type == 0)
-                d.addNote (juce::jlimit (0, len - 1, e.step), e.note);
+                d.addNote (juce::jlimit (0, len - 1, e.step < 0 ? seqSelectedStep.load() : e.step), e.note);
             else if (e.type == 2)
                 d.setLengthOf (juce::jlimit (0, len - 1, e.step), e.note, e.length);
             else
                 seqSelectedStep.store ((seqSelectedStep.load() + 1) % len);
-        }
-    });
+        }, recGroup);
+    }
 }
 
 int P800Processor::numFactory() const { return factory::numPrograms; }
@@ -482,6 +514,10 @@ void P800Processor::setStateInformation (const void* data, int size)
             {
                 const auto text = state.getProperty ("seq").toString().toStdString();
                 editSeq ([&text] (p800::SeqData& d) { d.deserialise (text); });
+            }
+            {
+                const juce::ScopedLock sl (seqLock);
+                seqHistory.clear(); // a session opens with nothing to undo
             }
             apvts.replaceState (state);
             presets->setCurrentKey (state.getProperty ("presetKey", "F:" + juce::String (currentProgram)).toString());
