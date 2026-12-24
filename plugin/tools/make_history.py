@@ -124,6 +124,7 @@ HISTORY = [
             "A drag counts as one change, and so does a recorded step or one time round the pattern in live recording.",
         ]),
         ("Fixed step recording: very fast notes now always land in the right step.", []),
+        ("The manual is updated.", []),
     ]),
 ]
 

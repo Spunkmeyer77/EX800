@@ -340,6 +340,7 @@ def build():
         "<b>INT</b> runs on its own clock at <b>BPM</b>, from step 1 when you press PLAY.",
         "<b>OCT</b> scrolls the grid by an octave. <b>REC</b> records from your keyboard (below). <b>COPY</b> copies the "
         "pattern and becomes <b>PASTE</b>: choose another pattern and press it. <b>CLEAR</b> empties the pattern.",
+        "<b>UNDO</b> and <b>REDO</b> take back changes to the pattern, or bring them back (below).",
         "<b>TIE</b> and <b>REST</b> are for step recording (below).",
     ])
     s += [Paragraph("Notes", h2)]
@@ -358,6 +359,17 @@ def build():
         "The sequencer records what the key assign plays: in CHORD mode one key records the whole stored chord, and "
         "with HOLD on you can build a chord note by note.",
     ])
+    s.append(KeepTogether([Paragraph("Undo and redo", h2)] + bullets([
+        "<b>UNDO</b> takes back the last change to the pattern: notes, lengths, probability, gate, parameter locks, "
+        "LENGTH, PASTE and CLEAR. It also brings back your steps if a preset you load replaces them.",
+        "One click takes back a whole mouse drag, one recorded step (which is then selected again, so you can replay it), "
+        "or, in live recording, one time round the pattern.",
+        "Every pattern has its own history of up to 100 changes, so undoing in one pattern never touches another.",
+        "<b>REDO</b> brings back what you undid, until you make a new change. The buttons are dimmed when there is "
+        "nothing to undo or redo.",
+        "RATE, SWING, the global GATE, SYNC and BPM are not part of the history, and it is not saved: it starts empty when "
+        "you open a Live set.",
+    ])))
     s += [Paragraph("Lanes: probability, gate and parameter locks", h2)]
     s += bullets([
         "<b>PROB</b>: the chance (0-100%) that a step plays. Drag a bar; right-click or double-click resets it to 100%.",
